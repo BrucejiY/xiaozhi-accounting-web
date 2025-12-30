@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小智会计 - 智能记账</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #FDF2F8 0%, #FAE8FF 100%);
+            min-height: 100vh;
+        }
+        .app-container {
+            max-width: 430px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 40px rgba(236, 72, 153, 0.1);
+        }
+        .page {
+            display: none;
+            padding-bottom: 80px;
+        }
+        .page.active {
+            display: block;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #EC4899 0%, #A855F7 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #EC4899 0%, #A855F7 100%);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(236, 72, 153, 0.3);
+        }
+        .input-field {
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            border-color: #EC4899;
+            box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.1);
+        }
+        .nav-item {
+            transition: all 0.3s ease;
+        }
+        .nav-item.active {
+            color: #EC4899;
+        }
+        .transaction-item {
+            transition: all 0.3s ease;
+        }
+        .transaction-item:hover {
+            transform: translateX(5px);
+        }
+        .quick-action-card {
+            transition: all 0.3s ease;
+        }
+        .quick-action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .balance-card {
+            background: linear-gradient(135deg, #EC4899 0%, #A855F7 100%);
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.3s ease;
+        }
+        .category-btn {
+            transition: all 0.2s ease;
+        }
+        .category-btn:hover {
+            transform: scale(1.05);
+        }
+        .category-btn.selected {
+            ring: 2px;
+            ring-color: #EC4899;
+            background: #FDF2F8;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 登录页面 -->
+        <div id="login-page" class="page active">
+            <div class="min-h-screen flex flex-col justify-center px-8 py-12">
+                <div class="text-center mb-12">
+                    <div class="w-24 h-24 mx-auto mb-6 rounded-full gradient-bg flex items-center justify-center">
+                        <i class="fa fa-wallet text-5xl text-white"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">小智会计</h1>
+                    <p class="text-gray-500">智能记账助手</p>
+                </div>
+
+                <div id="login-form" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">邮箱</label>
+                        <input type="email" id="login-email" class="input-field w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none" placeholder="请输入邮箱">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">密码</label>
+                        <input type="password" id="login-password" class="input-field w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none" placeholder="请输入密码">
+                    </div>
+                    <button onclick="handleLogin()" class="btn-primary w-full py-4 rounded-xl font-semibold text-lg">
+                        登录
+                    </button>
+                    <div class="text-center">
+                        <span class="text-gray-500">还没有账号?</span>
+                        <a href="#" onclick="showPage('signup-page')" class="text-pink-500 font-semibold ml-1">立即注册</a>
+                    </div>
+                </div>
+
+                <div id="signup-form" class="space-y-6 hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">姓名</label>
+                        <input type="text" id="signup-name" class="input-field w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none" placeholder="请输入姓名">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">邮箱</label>
+                        <input type="email" id="signup-email" class="input-field w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none" placeholder="请输入邮箱">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">密码</label>
+                        <input type="password" id="signup-password" class="input-field w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none" placeholder="请输入密码">
+                    </div>
+                    <button onclick="handleSignup()" class="btn-primary w-full py-4 rounded-xl font-semibold text-lg">
+                        注册
+                    </button>
+                    <div class="text-center">
+                        <span class="text-gray-500">已有账号?</span>
+                        <a href="#" onclick="showPage('login-page')" class="text-pink-500 font-semibold ml-1">立即登录</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 首页 -->
+        <div id="home-page" class="page">
+            <div class="gradient-bg px-6 pt-12 pb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <p class="text-pink-100 text-sm">欢迎回来</p>
+                        <h1 class="text-2xl font-bold text-white" id="user-greeting">小智会计</h1>
+                    </div>
+                    <div class="flex gap-3">
+                        <button class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                            <i class="fa fa-search text-white"></i>
+                        </button>
+                        <button class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                            <i class="fa fa-bell text-white"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white/20 backdrop-blur-lg rounded-2xl p-6">
+                    <p class="text-pink-100 text-sm mb-1">总余额</p>
+                    <h2 class="text-3xl font-bold text-white mb-4" id="total-balance">¥0.00</h2>
+                    <div class="flex gap-4">
+                        <div class="flex-1">
+                            <p class="text-pink-100 text-xs">本月收入</p>
+                            <p class="text-white font-semibold" id="month-income">¥0.00</p>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-pink-100 text-xs">本月支出</p>
+                            <p class="text-white font-semibold" id="month-expense">¥0.00</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-6">
+                <!-- 快捷入口 -->
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">快捷记账</h3>
+                <div class="grid grid-cols-3 gap-4 mb-8">
+                    <div onclick="openAIInput('text')" class="quick-action-card bg-white rounded-2xl p-4 text-center card-shadow cursor-pointer">
+                        <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-purple-100 flex items-center justify-center">
+                            <i class="fa fa-keyboard-o text-purple-500 text-xl"></i>
+                        </div>
+                        <p class="text-sm font-medium text-gray-800">快速输入</p>
+                        <p class="text-xs text-gray-500">文字识别</p>
+                    </div>
+                    <div onclick="openAIInput('voice')" class="quick-action-card bg-white rounded-2xl p-4 text-center card-shadow cursor-pointer">
+                        <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-pink-100 flex items-center justify-center">
+                            <i class="fa fa-microphone text-pink-500 text-xl"></i>
+                        </div>
+                        <p class="text-sm font-medium text-gray-800">语音记账</p>
+                        <p class="text-xs text-gray-500">语音识别</p>
+                    </div>
+                    <div onclick="openAIInput('image')" class="quick-action-card bg-white rounded-2xl p-4 text-center card-shadow cursor-pointer">
+                        <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-blue-100 flex items-center justify-center">
+                            <i class="fa fa-camera text-blue-500 text-xl"></i>
+                        </div>
+                        <p class="text-sm font-medium text-gray-800">拍照识别</p>
+                        <p class="text-xs text-gray-500">图片识别</p>
+                    </div>
+                </div>
+
+                <!-- 最近交易 -->
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">最近交易</h3>
+                    <button onclick="showPage('stats-page')" class="text-pink-500 text-sm">查看全部</button>
+                </div>
+                <div id="recent-transactions" class="space-y-3">
+                    <!-- 交易列表将通过 JS 渲染 -->
+                </div>
+            </div>
+
+            <!-- 浮动添加按钮 -->
+            <button onclick="openAddModal()" class="fixed bottom-24 right-8 w-14 h-14 rounded-full gradient-bg shadow-lg flex items-center justify-center z-50">
+                <i class="fa fa-plus text-white text-xl"></i>
+            </button>
+        </div>
+
+        <!-- 统计页面 -->
+        <div id="stats-page" class="page">
+            <div class="px-6 py-8">
+                <h1 class="text-2xl font-bold text-gray-800 mb-6">统计分析</h1>
+
+                <div class="bg-white rounded-2xl p-6 card-shadow mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">收支概览</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-green-50 rounded-xl p-4">
+                            <p class="text-sm text-gray-600 mb-1">总收入</p>
+                            <p class="text-2xl font-bold text-green-600" id="total-income">¥0.00</p>
+                        </div>
+                        <div class="bg-red-50 rounded-xl p-4">
+                            <p class="text-sm text-gray-600 mb-1">总支出</p>
+                            <p class="text-2xl font-bold text-red-500" id="total-expense">¥0.00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 card-shadow mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">支出分类</h3>
+                    <div id="expense-categories" class="space-y-3">
+                        <!-- 分类统计将通过 JS 渲染 -->
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 card-shadow">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">交易记录</h3>
+                    <div id="all-transactions" class="space-y-3">
+                        <!-- 全部交易将通过 JS 渲染 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 钱包页面 -->
+        <div id="wallet-page" class="page">
+            <div class="px-6 py-8">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <p class="text-gray-500 text-sm">资产概览</p>
+                        <h1 class="text-2xl font-bold text-gray-800">钱包</h1>
+                    </div>
+                    <button onclick="openAccountModal()" class="px-4 py-2 bg-pink-100 text-pink-500 rounded-full font-semibold text-sm">
+                        <i class="fa fa-plus mr-1"></i>添加账户
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 card-shadow mb-6">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-12 h-12 rounded-full bg-pink-100 flex items-center justify-center">
+                            <i class="fa fa-wallet text-pink-500 text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-gray-500 text-sm">总余额</p>
+                            <p class="text-2xl font-bold text-gray-800" id="wallet-balance">¥0.00</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-500 text-sm">共 <span id="account-count">0</span> 个账户,支持现金、银行卡、信用卡等多种类型。</p>
+                </div>
+
+                <div id="accounts-list" class="space-y-3">
+                    <!-- 账户列表将通过 JS 渲染 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 个人中心页面 -->
+        <div id="profile-page" class="page">
+            <div class="px-6 py-8">
+                <div class="text-center mb-8">
+                    <div class="w-24 h-24 mx-auto mb-4 rounded-full bg-pink-100 flex items-center justify-center">
+                        <span class="text-3xl font-bold text-pink-500" id="profile-avatar">用</span>
+                    </div>
+                    <h2 class="text-xl font-bold text-gray-800" id="profile-name">用户</h2>
+                    <p class="text-gray-500" id="profile-email">user@example.com</p>
+                </div>
+
+                <div class="bg-white rounded-2xl overflow-hidden card-shadow mb-6">
+                    <div class="flex justify-between p-4 border-b">
+                        <div class="text-center flex-1">
+                            <p class="text-2xl font-bold text-gray-800" id="profile-account-count">0</p>
+                            <p class="text-xs text-gray-500">账户数量</p>
+                        </div>
+                        <div class="w-px bg-gray-200"></div>
+                        <div class="text-center flex-1">
+                            <p class="text-2xl font-bold text-gray-800" id="profile-transaction-count">0</p>
+                            <p class="text-xs text-gray-500">总账单数</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl overflow-hidden card-shadow">
+                    <div onclick="showEditProfileModal()" class="flex items-center p-4 border-b cursor-pointer hover:bg-gray-50">
+                        <div class="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center mr-4">
+                            <i class="fa fa-user text-pink-500"></i>
+                        </div>
+                        <span class="flex-1 font-medium text-gray-800">编辑资料</span>
+                        <i class="fa fa-chevron-right text-gray-400"></i>
+                    </div>
+                    <div onclick="showPage('settings-page')" class="flex items-center p-4 border-b cursor-pointer hover:bg-gray-50">
+                        <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center mr-4">
+                            <i class="fa fa-paint-brush text-purple-500"></i>
+                        </div>
+                        <span class="flex-1 font-medium text-gray-800">界面设置</span>
+                        <i class="fa fa-chevron-right text-gray-400"></i>
+                    </div>
+                    <div onclick="showPage('settings-page')" class="flex items-center p-4 border-b cursor-pointer hover:bg-gray-50">
+                        <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mr-4">
+                            <i class="fa fa-cog text-gray-500"></i>
+                        </div>
+                        <span class="flex-1 font-medium text-gray-800">系统设置</span>
+                        <i class="fa fa-chevron-right text-gray-400"></i>
+                    </div>
+                    <div onclick="showPage('privacy-page')" class="flex items-center p-4 cursor-pointer hover:bg-gray-50">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mr-4">
+                            <i class="fa fa-shield text-blue-500"></i>
+                        </div>
+                        <span class="flex-1 font-medium text-gray-800">隐私政策</span>
+                        <i class="fa fa-chevron-right text-gray-400"></i>
+                    </div>
+                </div>
+
+                <button onclick="handleLogout()" class="w-full mt-6 py-4 bg-white rounded-2xl card-shadow font-semibold text-red-500 hover:bg-gray-50">
+                    退出登录
+                </button>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div id="bottom-nav" class="fixed bottom-0 left-0 right-0 bg-white border-t hidden" style="max-width: 430px; margin: 0 auto;">
+            <div class="flex justify-around py-3">
+                <button onclick="showPage('home-page')" class="nav-item active flex flex-col items-center px-4 py-1">
+                    <i class="fa fa-home text-xl"></i>
+                    <span class="text-xs mt-1">首页</span>
+                </button>
+                <button onclick="showPage('stats-page')" class="nav-item flex flex-col items-center px-4 py-1">
+                    <i class="fa fa-bar-chart text-xl"></i>
+                    <span class="text-xs mt-1">统计</span>
+                </button>
+                <button onclick="showPage('wallet-page')" class="nav-item flex flex-col items-center px-4 py-1">
+                    <i class="fa fa-wallet text-xl"></i>
+                    <span class="text-xs mt-1">钱包</span>
+                </button>
+                <button onclick="showPage('profile-page')" class="nav-item flex flex-col items-center px-4 py-1">
+                    <i class="fa fa-user text-xl"></i>
+                    <span class="text-xs mt-1">我的</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 添加交易模态框 -->
+        <div id="add-modal" class="modal">
+            <div class="bg-white rounded-t-3xl w-full max-w-[430px] absolute bottom-0 animate-slide-up max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">添加记录</h2>
+                        <button onclick="closeAddModal()" class="text-gray-400 hover:text-gray-600">
+                            <i class="fa fa-times text-xl"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="setTransactionType('expense')" id="btn-expense" class="flex-1 py-3 rounded-xl font-semibold bg-red-500 text-white">支出</button>
+                        <button onclick="setTransactionType('income')" id="btn-income" class="flex-1 py-3 rounded-xl font-semibold bg-gray-100 text-gray-600">收入</button>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">金额</label>
+                        <div class="flex items-center border-2 border-gray-200 rounded-xl overflow-hidden">
+                            <span class="pl-4 text-gray-500">¥</span>
+                            <input type="number" id="transaction-amount" class="flex-1 px-4 py-3 focus:outline-none text-2xl font-bold" placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">分类</label>
+                        <div id="category-grid" class="grid grid-cols-5 gap-2">
+                            <!-- 分类按钮将通过 JS 渲染 -->
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">账户</label>
+                        <select id="transaction-account" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none">
+                            <!-- 账户选项将通过 JS 渲染 -->
+                        </select>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">备注</label>
+                        <input type="text" id="transaction-note" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none" placeholder="添加备注...">
+                    </div>
+
+                    <button onclick="saveTransaction()" class="btn-primary w-full py-4 rounded-xl font-semibold text-lg">
+                        保存
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI 输入模态框 -->
+        <div id="ai-modal" class="modal">
+            <div class="bg-white rounded-t-3xl w-full max-w-[430px] absolute bottom-0 animate-slide-up p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-gray-800">AI 智能记账</h2>
+                    <button onclick="closeAIModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <div id="ai-content">
+                    <p class="text-gray-600 mb-4">请输入你的消费记录,AI 会自动识别金额、分类等信息。</p>
+                    <textarea id="ai-input" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none h-32 resize-none" placeholder="例如: 今天午餐花了35元,在麦当劳吃的"></textarea>
+                </div>
+
+                <button onclick="processAIInput()" class="btn-primary w-full py-4 rounded-xl font-semibold text-lg mt-4">
+                    <i class="fa fa-magic mr-2"></i>智能识别
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
